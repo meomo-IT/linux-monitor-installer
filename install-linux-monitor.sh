@@ -293,8 +293,7 @@ AUDIT_RULE_SOURCE="$SCRIPT_DIR/audit/linux-monitor.rules"
 AUDIT_RULE_DEST="/etc/audit/rules.d/linux-monitor.rules"
 
 if [[ ! -f "$AUDIT_RULE_SOURCE" ]]; then
-    log_error "Audit rules file not found: $AUDIT_RULE_SOURCE"
-    exit 1
+    error "Audit rules file not found: $AUDIT_RULE_SOURCE"
 fi
 
 install -o root -g root -m 640 \
@@ -304,13 +303,11 @@ install -o root -g root -m 640 \
 log "Loading audit rules..."
 
 if ! augenrules --load; then
-    log_error "Failed to load audit rules."
-    exit 1
+    error "Failed to load audit rules."
 fi
 
 if ! auditctl -l | grep -q 'key=command_exec'; then
-    log_error "Failed to load Linux Monitor audit rules."
-    exit 1
+    error "Failed to load Linux Monitor audit rules."
 fi
 
 log "Linux Monitor audit rules installed successfully."
