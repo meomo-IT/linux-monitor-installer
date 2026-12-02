@@ -291,24 +291,82 @@ log "Installing Linux Monitor audit rules..."
 
 AUDIT_RULE_SOURCE="$SCRIPT_DIR/audit/linux-monitor.rules"
 AUDIT_RULE_DEST="/etc/audit/rules.d/linux-monitor.rules"
+AUDIT_RUNTIME_RULES="/run/linux-monitor-audit.rules"
 
+# Check source file
 if [[ ! -f "$AUDIT_RULE_SOURCE" ]]; then
     error "Audit rules file not found: $AUDIT_RULE_SOURCE"
 fi
 
+# Install persistent audit rules
 install -o root -g root -m 640 \
     "$AUDIT_RULE_SOURCE" \
     "$AUDIT_RULE_DEST"
 
-log "Loading audit rules..."
+log "Linux Monitor audit rules installed."
 
-if ! augenrules --load; then
-    error "Failed to load audit rules."
+# Generate merged audit rules
+log "Generating audit rules..."
+
+if ! augenrules; then
+    error "Failed to generate audit rules."
 fi
 
-if ! auditctl -l | grep -q 'key=command_exec'; then
-    error "Failed to load Linux Monitor audit rules."
+# Verify generated rules
+if ! augenrules --check; then
+    error "Audit rules validation failed."
 fi
+
+# Check current kernel rules
+CURRENT_RULES="$(auditctl -l)"
+
+# Create temporary runtime rules
+: > "$AUDIT_RUNTIME_RULES"
+
+# Load b64 rule only if missing
+if ! grep -qE 'arch=b64.*key=command_exec' <<< "$CURRENT_RULES"; then
+
+    echo "-a always,exit -F arch=b64 -S execve -S execveat -k command_exec" \
+        >> "$AUDIT_RUNTIME_RULES"
+
+fi
+
+# Load b32 rule only if missing
+if ! grep -qE 'arch=b32.*key=command_exec' <<< "$CURRENT_RULES"; then
+
+    echo "-a always,exit -F arch=b32 -S execve -S execveat -k command_exec" \
+        >> "$AUDIT_RUNTIME_RULES"
+
+fi
+
+# Load missing rules without flushing existing rules
+if [[ -s "$AUDIT_RUNTIME_RULES" ]]; then
+
+    log "Loading Linux Monitor audit rules..."
+
+    if ! auditctl -R "$AUDIT_RUNTIME_RULES"; then
+        error "Failed to load Linux Monitor audit rules."
+    fi
+
+else
+
+    log "Linux Monitor audit rules already loaded."
+
+fi
+
+# Verify b64 rule
+CURRENT_RULES="$(auditctl -l)"
+
+if ! grep -qE 'arch=b64.*key=command_exec' <<< "$CURRENT_RULES"; then
+    error "Linux Monitor b64 audit rule is missing."
+fi
+
+# Verify b32 rule
+if ! grep -qE 'arch=b32.*key=command_exec' <<< "$CURRENT_RULES"; then
+    error "Linux Monitor b32 audit rule is missing."
+fi
+
+rm -f "$AUDIT_RUNTIME_RULES"
 
 log "Linux Monitor audit rules installed successfully."
 
