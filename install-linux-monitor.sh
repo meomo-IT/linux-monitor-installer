@@ -287,21 +287,33 @@ fi
 # 14. INSTALL AUDIT RULES
 # =========================================================
 
-log "Installing Audit rules..."
+log "Installing Linux Monitor audit rules..."
 
-install -o root -g root -m 640 \
-    "$SCRIPT_DIR/audit/linux-monitor.rules" \
-    "$AUDIT_RULE_FILE"
+AUDIT_RULE_SOURCE="$SCRIPT_DIR/audit/linux-monitor.rules"
+AUDIT_RULE_DEST="/etc/audit/rules.d/linux-monitor.rules"
 
-systemctl enable auditd
-
-if ! systemctl is-active --quiet auditd; then
-    systemctl start auditd
+if [[ ! -f "$AUDIT_RULE_SOURCE" ]]; then
+    log_error "Audit rules file not found: $AUDIT_RULE_SOURCE"
+    exit 1
 fi
 
-augenrules --load
+install -o root -g root -m 640 \
+    "$AUDIT_RULE_SOURCE" \
+    "$AUDIT_RULE_DEST"
 
-log "Audit rules loaded."
+log "Loading audit rules..."
+
+if ! augenrules --load; then
+    log_error "Failed to load audit rules."
+    exit 1
+fi
+
+if ! auditctl -l | grep -q 'key=command_exec'; then
+    log_error "Failed to load Linux Monitor audit rules."
+    exit 1
+fi
+
+log "Linux Monitor audit rules installed successfully."
 
 # =========================================================
 # 15. INSTALL SYSTEMD SERVICE
@@ -309,8 +321,16 @@ log "Audit rules loaded."
 
 log "Installing systemd service..."
 
+SERVICE_SOURCE="$SCRIPT_DIR/systemd/linux-monitor.service"
+SERVICE_FILE="/etc/systemd/system/linux-monitor.service"
+
+if [[ ! -f "$SERVICE_SOURCE" ]]; then
+    log_error "Systemd service file not found: $SERVICE_SOURCE"
+    exit 1
+fi
+
 install -o root -g root -m 644 \
-    "$SCRIPT_DIR/systemd/linux-monitor.service" \
+    "$SERVICE_SOURCE" \
     "$SERVICE_FILE"
 
 systemctl daemon-reload
@@ -318,6 +338,14 @@ systemctl daemon-reload
 systemctl enable linux-monitor.service
 
 systemctl restart linux-monitor.service
+
+if systemctl is-active --quiet linux-monitor.service; then
+    log "Linux Monitor service started successfully."
+else
+    log_error "Linux Monitor service failed to start."
+    systemctl status linux-monitor.service --no-pager || true
+    exit 1
+fi
 
 # =========================================================
 # 16. VERIFY INSTALLATION
