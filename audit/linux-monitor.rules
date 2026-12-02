@@ -1,0 +1,7 @@
+# Monitor 64-bit command execution
+
+-a always,exit -F arch=b64 -S execve -S execveat -k command_exec
+
+# Monitor 32-bit command execution
+
+-a always,exit -F arch=b32 -S execve -S execveat -k command_exec

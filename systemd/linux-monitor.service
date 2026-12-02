@@ -1,0 +1,18 @@
+[Unit]
+Description=Linux Authentication and Command Monitoring
+After=network-online.target auditd.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/bin/bash /opt/linux-monitor/linux-monitor.sh
+
+Restart=always
+RestartSec=5
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
