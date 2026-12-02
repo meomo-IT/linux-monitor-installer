@@ -119,7 +119,47 @@ if [[ -f "$AUDIT_RULE_FILE" ]]; then
 
     rm -f "$AUDIT_RULE_FILE"
 
-    augenrules --load || log "WARNING: Unable to reload audit rules."
+    log "Audit rules file removed."
+
+else
+
+    log "Linux Monitor audit rules file not found."
+
+fi
+
+if command -v augenrules >/dev/null 2>&1; then
+
+    log "Reloading audit rules..."
+
+    if augenrules --load; then
+
+        log "Audit rules reloaded successfully."
+
+    else
+
+        log "[WARNING] Failed to reload audit rules."
+
+    fi
+
+else
+
+    log "[WARNING] augenrules command not found."
+
+fi
+
+# Verify Linux Monitor audit rules
+
+if command -v auditctl >/dev/null 2>&1; then
+
+    if auditctl -l | grep -q 'key=command_exec'; then
+
+        log "[WARNING] command_exec audit rules still exist in kernel."
+
+    else
+
+        log "Linux Monitor audit rules successfully removed."
+
+    fi
 
 fi
 
@@ -127,15 +167,28 @@ fi
 # REMOVE BASHRC LOADER
 # =========================================================
 
+
 log "Removing Bash loader..."
 
-if [[ -f "$BASHRC_FILE" ]] && grep -Fq "$BASHRC_MARKER" "$BASHRC_FILE"; then
+if [[ -f "$BASHRC_FILE" ]]; then
 
-    sed -i \
-        '/# LINUX-MONITOR-CD-LOADER/,+3d' \
-        "$BASHRC_FILE"
+    if grep -Fq "$BASHRC_MARKER" "$BASHRC_FILE"; then
 
-    log "Bash loader removed."
+        sed -i \
+            '/# LINUX-MONITOR-CD-LOADER/,+3d' \
+            "$BASHRC_FILE"
+
+        log "Bash loader removed successfully."
+
+    else
+
+        log "Bash loader marker not found. Skipping removal."
+
+    fi
+
+else
+
+    log "Bash configuration file not found: $BASHRC_FILE"
 
 fi
 
