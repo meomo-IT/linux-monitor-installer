@@ -1,104 +1,89 @@
+# ================================================================================
+# Linux Monitor
 
-Beforce:
-linux-monitor-installer/
-│
-├── install.sh
-├── uninstall.sh
-├── config
-│
-├── scripts/
-│   ├── linux-monitor.sh
-│   ├── monitor_commands.py
-│   ├── monitor_cd.py
-│   ├── monitor-cd.sh
-│   └── monitor_auth.sh
-│
-├── audit/
-│   └── linux-monitor.rules
-│
-├── systemd/
-│   └── linux-monitor.service
-│
-└── README.md
+# Linux Monitor is a Linux server monitoring tool designed to track user activities, including SSH login/logout events, failed login attempts, sudo activities, command execution, and directory navigation (cd).
 
+# The system integrates with Slack to send real-time notifications, helping administrators monitor and audit user activities across Linux servers.
 
-After:
+# Installation Guide
 
+# Follow the steps below to install Linux Monitor.
+# ================================================================================
+# Step 1: Clone the Repository
 
-/opt/linux-monitor/
-│
-├── linux-monitor.sh
-├── monitor_commands.py
-├── monitor_cd.py
-│
-└── config.d/
-    └── config
+# Clone the source code from GitHub:
 
-/etc/linux-monitor/
-└── slack.env
+git clone https://github.com/meomo-IT/linux-monitor-installer.git
 
-/etc/profile.d/
-└── monitor-cd.sh
+# Navigate to the project directory:
 
-/etc/audit/rules.d/
-└── linux-monitor.rules
+cd linux-monitor-installer
 
-/etc/systemd/system/
-└── linux-monitor.service
+# ===============================================================================
+# Step 2: Configure Slack Webhook
 
-/var/log/linux-monitor/
-├── cd_commands.log
-└── linux-monitor.log
+# Open the Slack environment configuration file:
 
-/var/backups/linux-monitor/
+nano /etc/linux-monitor/slack.env
 
-###################################################################################
-Tai sao can them doan code vao file bash.bashrc, vi;
-Tren server linux, Bash dang chay o che do:
+# Update your Slack Webhook URL:
 
-BASH_VERSION=5.2.21
-SHELL_FLAGS=himBHs
-NON-LOGIN SHELL
+SLACK_WEBHOOK_URL="https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
 
-Them doan sau vao cuoi file: bash.bashrc nam trong duong dan /etc/bash.bashrc
-# ==========================================
-# LINUX-MONITOR-CD-LOADER
-# ==========================================
+# Save the file after updating the configuration.
+# =================================================================================
+# Step 3: Grant Execution Permission
 
-if [[ $- == *i* && -r /etc/profile.d/monitor-cd.sh ]]; then
-    source /etc/profile.d/monitor-cd.sh
-fi
+# Grant execution permission to the installation script:
 
-Luu lai
+chmod +x install-linux-monitor.sh
 
-2. Kiem tra ngay
-- Khong can thoat SSH, chay ngay lenh:
-</>Bash:
-source /etc/bash.bashrc
+# =================================================================================
+# Step 4: Run the Installation Script
 
-- Sau do chay lenh de kiem tra:
-</>Bash:
-echo "$CD_MONITOR_INITIALIZED"
+# Execute the installation script with root privileges:
 
-- Ket qua mong doi
-</> Plain text
-1
-- kiem tra DEBUG trap
-</>Bash:
-trap -p DEBUG
-- Ket qua:
-</>Bash:
-trap -- '__cd_monitor_debug' DEBUG
+sudo ./install-linux-monitor.sh
+# =================================================================================
+# Step 5: Wait for Installation to Complete
 
-3. Sau kho cau hinh xong xui, tat terminal di va SSH lai.
-- kiem tra lai
-</>Bash:
-echo "$CD_MONITOR_INITIALIZED"
-trap -p DEBUG
+# The installation script will automatically:
 
-- sau do thu lenh
-</>Bash:
-cd /tmp
-cd /var/log
+# Install required dependencies.
 
-- Kiem tra tren slack channel xem ket qua co nhu mong doi.
+# Create the Linux Monitor directory structure.
+
+# Deploy monitoring scripts and configuration files.
+
+# Configure Linux Audit (auditd) rules.
+
+# Install and configure the Linux Monitor systemd service.
+
+# Enable and start the monitoring service.
+
+# Wait until the installation process finishes and check the output for any errors.
+
+# Verify Installation
+# ======================================================================================
+# Step 6: Check the service status:
+
+systemctl status linux-monitor
+
+# Check whether the audit rules have been loaded:
+
+auditctl -l
+
+# Check Linux Monitor logs:
+
+ls -lh /var/log/linux-monitor/
+# ======================================================================================
+# Requirements
+
+# Ubuntu / Debian Linux.
+
+# Root or sudo privileges.
+
+# Internet connectivity for downloading dependencies.
+
+# A valid Slack Incoming Webhook URL.
+# ======================================================================================
