@@ -12,6 +12,8 @@ source "$CONFIG"
 
 HOSTNAME=$(hostname -f 2>/dev/null || hostname)
 
+SERVERIPADD=$(ip -4 addr show ens192 | awk '/inet / {print $2}' | cut -d/ -f1)
+
 # Send message to Slack
 send_slack() {
 
@@ -68,7 +70,7 @@ monitor_auth() {
 
         fi
 
-        send_slack ":ghost: [$EVENT] Server: $HOSTNAME | User: $USER | Source IP: $IP | Time: $(date '+%Y                                                                                                      -%m-%d %H:%M:%S') | Message Log: $LOG"
+        send_slack ":ghost: [$EVENT] ServerIPAdress: $SERVERIPADD | Message Log: $LOG"
     done
 }
 
