@@ -70,7 +70,7 @@ monitor_auth() {
 
         fi
 
-        send_slack ":ghost: [$EVENT] Message Log: ServerIPAdress: $SERVERIPADD $LOG"
+        send_slack ":ghost: [$EVENT] Message Log: $LOG"
     done
 }
 
