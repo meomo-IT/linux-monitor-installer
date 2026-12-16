@@ -70,7 +70,7 @@ monitor_auth() {
 
         fi
 
-        send_slack ":ghost: [$EVENT] Message Log: $LOG"
+        send_slack ":ghost: [$EVENT] Server: $HOSTNAME | User Login: $USER | Source IP: $IP | Time: $(date '+%Y-%m-%d %H:%M:%S')"
     done
 }
 
